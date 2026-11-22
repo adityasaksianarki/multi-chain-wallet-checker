@@ -1,0 +1,146 @@
+"""CLI tests — no network access.
+
+Covers the Day 7 backlog item:
+- argument parsing: -c/--chains, --json, --workers defaults and pass-through
+- --json output shape (keys, per-balance fields)
+- table output shows balances and the errors section
+- bad address exits 1, unknown chain exits 1, missing address exits 2
+- --version exits 0
+
+The real WalletChecker is used for the exit-code tests (validation fails
+before any RPC call); a fake checker stands in for the output-shape tests.
+"""
+
+import json
+
+import pytest
+
+from multichain_wallet import __version__
+from multichain_wallet import cli as cli_mod
+from multichain_wallet.checker import BalanceResult, WalletChecker, WalletSummary
+from multichain_wallet.cli import main
+
+EVM_ADDRESS = "0x742d35Cc6634C0532925a3b844Bc454e4438f44e"
+
+
+# ── Fake checker ─────────────────────────────────────────────────────────
+
+class FakeChecker:
+    """Stand-in for WalletChecker; records constructor/arg values."""
+
+    instances = []
+
+    def __init__(self, chains=None, timeout=15):
+        self.chains_arg = chains
+        self.timeout = timeout
+        self.chains = chains or ["ethereum", "solana"]
+        FakeChecker.instances.append(self)
+
+    def check_all(self, address, max_workers=8):
+        self.address_arg = address
+        self.workers_arg = max_workers
+        return WalletSummary(
+            address=address,
+            results=[
+                BalanceResult(
+                    chain="Ethereum", symbol="ETH", balance=1.5,
+                    explorer_url=f"https://etherscan.io/address/{address}",
+                ),
+                BalanceResult(
+                    chain="Solana", symbol="SOL", balance=0.0,
+                    explorer_url="",
+                    error="node down",
+                ),
+            ],
+            total_chains_checked=2,
+            errors=1,
+        )
+
+
+@pytest.fixture(autouse=True)
+def _fake_checker(monkeypatch):
+    FakeChecker.instances.clear()
+    monkeypatch.setattr(cli_mod, "WalletChecker", FakeChecker)
+    yield
+    FakeChecker.instances.clear()
+
+
+# ── Argument parsing ─────────────────────────────────────────────────────
+
+def test_default_workers_is_8_and_chains_default_to_all():
+    main([EVM_ADDRESS])
+    checker = FakeChecker.instances[-1]
+    assert checker.chains_arg is None  # None = all chains
+    assert checker.workers_arg == 8
+
+
+def test_chains_and_workers_flags_pass_through():
+    main([EVM_ADDRESS, "-c", "ethereum", "solana", "--workers", "2"])
+    checker = FakeChecker.instances[-1]
+    assert checker.chains_arg == ["ethereum", "solana"]
+    assert checker.workers_arg == 2
+
+
+def test_version_exits_0(capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["--version"])
+    assert exc.value.code == 0
+    assert __version__ in capsys.readouterr().out
+
+
+def test_missing_address_exits_2(capsys):
+    with pytest.raises(SystemExit) as exc:
+        main([])
+    assert exc.value.code == 2  # argparse usage error
+    assert "address" in capsys.readouterr().err
+
+
+# ── Output shape ─────────────────────────────────────────────────────────
+
+def test_json_output_shape(capsys):
+    main([EVM_ADDRESS, "--json"])
+    out = json.loads(capsys.readouterr().out)
+    assert out["address"] == EVM_ADDRESS
+    assert out["total_checked"] == 2
+    assert out["errors"] == 1
+    assert len(out["balances"]) == 2
+    eth = out["balances"][0]
+    assert eth == {
+        "chain": "Ethereum",
+        "symbol": "ETH",
+        "balance": 1.5,
+        "explorer": f"https://etherscan.io/address/{EVM_ADDRESS}",
+        "error": None,
+    }
+    sol = out["balances"][1]
+    assert sol["chain"] == "Solana"
+    assert sol["balance"] == 0.0
+    assert sol["error"] == "node down"
+
+
+def test_table_output_shows_balance_and_errors(capsys):
+    main([EVM_ADDRESS])
+    out = capsys.readouterr().out
+    assert f"Wallet: {EVM_ADDRESS}" in out
+    assert "Chains checked: 2 | Errors: 1" in out
+    assert "Ethereum" in out and "1.500000" in out and "ETH" in out
+    assert "Errors:" in out
+    assert "Solana: node down" in out
+
+
+# ── Exit codes (real checker: validation fails before any RPC call) ──────
+
+def test_bad_address_exits_1(monkeypatch, capsys):
+    monkeypatch.setattr(cli_mod, "WalletChecker", WalletChecker)
+    with pytest.raises(SystemExit) as exc:
+        main(["not-an-address"])
+    assert exc.value.code == 1
+    assert "Invalid wallet address" in capsys.readouterr().err
+
+
+def test_unknown_chain_exits_1(monkeypatch, capsys):
+    monkeypatch.setattr(cli_mod, "WalletChecker", WalletChecker)
+    with pytest.raises(SystemExit) as exc:
+        main([EVM_ADDRESS, "-c", "notachain"])
+    assert exc.value.code == 1
+    assert "Unknown chains" in capsys.readouterr().err
