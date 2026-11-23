@@ -49,12 +49,17 @@ def main(argv: list[str] | None = None):
     )
     parser.add_argument("--json", action="store_true", dest="as_json", help="Output as JSON")
     parser.add_argument("--workers", type=int, default=8, help="Max parallel workers (default: 8)")
+    parser.add_argument("--timeout", type=int, default=15, help="Per-request timeout in seconds (default: 15)")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
 
     args = parser.parse_args(argv)
 
+    if args.timeout <= 0:
+        print("Error: --timeout must be a positive number of seconds", file=sys.stderr)
+        sys.exit(1)
+
     try:
-        checker = WalletChecker(chains=args.chains, timeout=15)
+        checker = WalletChecker(chains=args.chains, timeout=args.timeout)
     except ValueError as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)

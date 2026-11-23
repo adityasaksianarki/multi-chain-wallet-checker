@@ -9,6 +9,9 @@ Covers the Day 7 backlog item:
 
 The real WalletChecker is used for the exit-code tests (validation fails
 before any RPC call); a fake checker stands in for the output-shape tests.
+
+Day 8: --timeout flag (default 15s) passes through to WalletChecker;
+non-positive values exit 1.
 """
 
 import json
@@ -79,6 +82,24 @@ def test_chains_and_workers_flags_pass_through():
     checker = FakeChecker.instances[-1]
     assert checker.chains_arg == ["ethereum", "solana"]
     assert checker.workers_arg == 2
+
+
+def test_default_timeout_is_15():
+    main([EVM_ADDRESS])
+    assert FakeChecker.instances[-1].timeout == 15
+
+
+def test_timeout_flag_passes_through():
+    main([EVM_ADDRESS, "--timeout", "30"])
+    assert FakeChecker.instances[-1].timeout == 30
+
+
+def test_non_positive_timeout_exits_1(capsys):
+    for bad in ("0", "-5"):
+        with pytest.raises(SystemExit) as exc:
+            main([EVM_ADDRESS, "--timeout", bad])
+        assert exc.value.code == 1
+        assert "--timeout must be a positive" in capsys.readouterr().err
 
 
 def test_version_exits_0(capsys):
