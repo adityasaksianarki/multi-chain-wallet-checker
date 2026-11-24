@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import concurrent.futures
+import time
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -11,6 +12,20 @@ from web3 import Web3
 
 from multichain_wallet.chains import CHAINS, Chain
 from multichain_wallet.validation import validate_address
+
+# Transient failures worth retrying: transport-level problems (dropped
+# connections, proxy flakes, timeouts, 5xx/429 from the RPC). Anything
+# else (bad address, RPC-level "error" payload, other 4xx) fails
+# immediately without a retry.
+RETRYABLE_EXCEPTIONS = (requests.exceptions.RequestException, ConnectionError, TimeoutError)
+
+
+def _retryable_http_status(exc: requests.exceptions.HTTPError) -> bool:
+    """True if an HTTPError is a transient server-side failure (5xx/429)."""
+    resp = exc.response
+    if resp is None:
+        return True
+    return resp.status_code == 429 or resp.status_code >= 500
 
 
 @dataclass
@@ -45,8 +60,13 @@ class WalletChecker:
             print(f"{r.chain}: {r.balance:.6f} {r.symbol}")
     """
 
-    def __init__(self, chains: Optional[list[str]] = None, timeout: int = 15):
+    def __init__(self, chains: Optional[list[str]] = None, timeout: int = 15,
+                 max_attempts: int = 3, retry_delay: float = 0.5):
         self.timeout = timeout
+        # Total attempts per RPC call (1 = no retry); backoff between
+        # attempts is retry_delay, 2*retry_delay, 4*retry_delay, ...
+        self.max_attempts = max(1, max_attempts)
+        self.retry_delay = retry_delay
         if chains is None:
             self.chains = list(CHAINS.keys())
         else:
@@ -103,18 +123,7 @@ class WalletChecker:
     def _check_single(self, address: str, chain_name: str) -> BalanceResult:
         c = CHAINS[chain_name]
         try:
-            if c.is_evm:
-                balance = self._evm_balance(address, c)
-            elif chain_name == "solana":
-                balance = self._solana_balance(address, c)
-            elif chain_name == "bitcoin":
-                balance = self._bitcoin_balance(address, c)
-            else:
-                return BalanceResult(
-                    chain=c.name, symbol=c.symbol, balance=0,
-                    explorer_url="", error="Unsupported chain type",
-                )
-
+            balance = self._with_retry(lambda: self._fetch_balance(address, chain_name, c))
             explorer = f"{c.explorer}/address/{address}"
             return BalanceResult(
                 chain=c.name, symbol=c.symbol,
@@ -125,6 +134,36 @@ class WalletChecker:
                 chain=c.name, symbol=c.symbol, balance=0,
                 explorer_url="", error=str(exc),
             )
+
+    def _fetch_balance(self, address: str, chain_name: str, chain: Chain) -> float:
+        if chain.is_evm:
+            return self._evm_balance(address, chain)
+        if chain_name == "solana":
+            return self._solana_balance(address, chain)
+        if chain_name == "bitcoin":
+            return self._bitcoin_balance(address, chain)
+        raise RuntimeError("Unsupported chain type")
+
+    def _with_retry(self, fn):
+        """Run fn, retrying transient RPC failures with exponential backoff.
+
+        Up to self.max_attempts total attempts. Non-transient errors
+        (bad input, RPC-level error payloads, non-5xx/429 HTTP) raise
+        immediately without a retry.
+        """
+        last_exc = None
+        for attempt in range(1, self.max_attempts + 1):
+            try:
+                return fn()
+            except RETRYABLE_EXCEPTIONS as exc:
+                if isinstance(exc, requests.exceptions.HTTPError) \
+                        and not _retryable_http_status(exc):
+                    raise
+                last_exc = exc
+                if attempt == self.max_attempts:
+                    raise
+                time.sleep(self.retry_delay * 2 ** (attempt - 1))
+        raise last_exc  # pragma: no cover - loop always returns or raises
 
     def _evm_balance(self, address: str, chain: Chain) -> float:
         w3 = Web3(Web3.HTTPProvider(chain.rpc_url, request_kwargs={"timeout": self.timeout}))

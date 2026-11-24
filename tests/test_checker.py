@@ -76,6 +76,9 @@ class FakeResponse:
 @pytest.fixture(autouse=True)
 def _patch_web3(monkeypatch):
     monkeypatch.setattr(checker_mod, "Web3", FakeWeb3)
+    # Retries sleep between attempts; neutralise the clock so the
+    # failure-path tests below don't burn real backoff time.
+    monkeypatch.setattr(checker_mod.time, "sleep", lambda _s: None)
     FakeWeb3.connected = True
     FakeWeb3.wei = 1_500_000_000_000_000_000
     FakeWeb3.exc = None
