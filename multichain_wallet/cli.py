@@ -37,12 +37,31 @@ def _format_table(summary) -> str:
     return "\n".join(lines)
 
 
+def _summary_to_json(summary) -> dict:
+    return {
+        "address": summary.address,
+        "total_checked": summary.total_chains_checked,
+        "errors": summary.errors,
+        "balances": [
+            {
+                "chain": r.chain, "symbol": r.symbol,
+                "balance": r.balance, "explorer": r.explorer_url,
+                "error": r.error,
+            }
+            for r in summary.results
+        ],
+    }
+
+
 def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(
         prog="multichain",
         description="Check crypto wallet balances across 20 chains.",
     )
-    parser.add_argument("address", help="Wallet address (EVM 0x... or Solana/BTC)")
+    parser.add_argument(
+        "addresses", nargs="+", metavar="address",
+        help="One or more wallet addresses (EVM 0x... or Solana/BTC)",
+    )
     parser.add_argument(
         "-c", "--chains", nargs="*", default=None,
         help=f"Chains to check (default: all). Options: {', '.join(CHAINS.keys())}",
@@ -64,30 +83,30 @@ def main(argv: list[str] | None = None):
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
 
-    print(f"Checking {args.address} across {len(checker.chains)} chains...", file=sys.stderr)
-    try:
-        summary = checker.check_all(args.address, max_workers=args.workers)
-    except ValueError as e:
-        print(f"Error: {e}", file=sys.stderr)
+    summaries = []
+    failed = 0
+    for address in args.addresses:
+        print(f"Checking {address} across {len(checker.chains)} chains...", file=sys.stderr)
+        try:
+            summaries.append(checker.check_all(address, max_workers=args.workers))
+        except ValueError as e:
+            # A bad address must not abort the rest of the batch.
+            print(f"Error: {address}: {e}", file=sys.stderr)
+            failed += 1
+
+    if not summaries:
         sys.exit(1)
 
     if args.as_json:
-        output = {
-            "address": summary.address,
-            "total_checked": summary.total_chains_checked,
-            "errors": summary.errors,
-            "balances": [
-                {
-                    "chain": r.chain, "symbol": r.symbol,
-                    "balance": r.balance, "explorer": r.explorer_url,
-                    "error": r.error,
-                }
-                for r in summary.results
-            ],
-        }
-        print(json.dumps(output, indent=2))
+        outputs = [_summary_to_json(s) for s in summaries]
+        # One address keeps the historic single-object shape; several
+        # addresses produce a JSON list, one object per wallet.
+        print(json.dumps(outputs[0] if len(outputs) == 1 else outputs, indent=2))
     else:
-        print(_format_table(summary))
+        print("\n\n".join(_format_table(s) for s in summaries))
+
+    if failed:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -30,6 +30,9 @@ multichain 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 -c ethereum arbitrum base
 # JSON output
 multichain 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 --json
 
+# Multiple wallets in one run (JSON prints one object per wallet)
+multichain 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 0x742d35Cc6634C0532925a3b844Bc454e4438f44e -c ethereum
+
 # Solana wallet
 multichain 5FHwkrdxntdK24hgQU8qgBjn35Y1zwhz1GZwCNA9yoCr -c solana
 

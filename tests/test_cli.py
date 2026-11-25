@@ -12,6 +12,10 @@ before any RPC call); a fake checker stands in for the output-shape tests.
 
 Day 8: --timeout flag (default 15s) passes through to WalletChecker;
 non-positive values exit 1.
+
+Day 10: multiple addresses in one invocation; a bad address in the
+batch is reported and the rest are still checked, exit code 1 at the
+end if any address failed.
 """
 
 import json
@@ -37,10 +41,12 @@ class FakeChecker:
         self.chains_arg = chains
         self.timeout = timeout
         self.chains = chains or ["ethereum", "solana"]
+        self.addresses = []
         FakeChecker.instances.append(self)
 
     def check_all(self, address, max_workers=8):
         self.address_arg = address
+        self.addresses.append(address)
         self.workers_arg = max_workers
         return WalletSummary(
             address=address,
@@ -147,6 +153,52 @@ def test_table_output_shows_balance_and_errors(capsys):
     assert "Ethereum" in out and "1.500000" in out and "ETH" in out
     assert "Errors:" in out
     assert "Solana: node down" in out
+
+
+# ── Multiple addresses (Day 10) ──────────────────────────────────────────
+
+SECOND_ADDRESS = "0x0000000000000000000000000000000000000000"
+
+
+def test_multiple_addresses_check_each_once(capsys):
+    main([EVM_ADDRESS, SECOND_ADDRESS])
+    checker = FakeChecker.instances[-1]
+    assert checker.addresses == [EVM_ADDRESS, SECOND_ADDRESS]
+    out = capsys.readouterr().out
+    assert f"Wallet: {EVM_ADDRESS}" in out
+    assert f"Wallet: {SECOND_ADDRESS}" in out
+
+
+def test_multiple_addresses_json_is_a_list(capsys):
+    main([EVM_ADDRESS, SECOND_ADDRESS, "--json"])
+    out = json.loads(capsys.readouterr().out)
+    assert isinstance(out, list)
+    assert len(out) == 2
+    assert [o["address"] for o in out] == [EVM_ADDRESS, SECOND_ADDRESS]
+    assert out[0]["balances"][0]["balance"] == 1.5
+
+
+def test_single_address_json_stays_a_single_object(capsys):
+    main([EVM_ADDRESS, "--json"])
+    out = json.loads(capsys.readouterr().out)
+    assert isinstance(out, dict)
+    assert out["address"] == EVM_ADDRESS
+
+
+def test_bad_address_in_batch_reports_error_but_checks_the_rest(monkeypatch, capsys):
+    class PartialFakeChecker(FakeChecker):
+        def check_all(self, address, max_workers=8):
+            if address == "not-an-address":
+                raise ValueError("Invalid wallet address: 'not-an-address'")
+            return super().check_all(address, max_workers=max_workers)
+
+    monkeypatch.setattr(cli_mod, "WalletChecker", PartialFakeChecker)
+    with pytest.raises(SystemExit) as exc:
+        main([EVM_ADDRESS, "not-an-address"])
+    assert exc.value.code == 1
+    err = capsys.readouterr()
+    assert f"Wallet: {EVM_ADDRESS}" in err.out
+    assert "Error: not-an-address: Invalid wallet address" in err.err
 
 
 # ── Exit codes (real checker: validation fails before any RPC call) ──────
