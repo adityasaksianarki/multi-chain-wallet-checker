@@ -56,7 +56,7 @@ def _summary_to_json(summary) -> dict:
 def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(
         prog="multichain",
-        description="Check crypto wallet balances across 20 chains.",
+        description="Check crypto wallet balances across 21 chains.",
     )
     parser.add_argument(
         "addresses", nargs="+", metavar="address",

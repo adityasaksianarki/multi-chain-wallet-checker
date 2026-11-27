@@ -111,6 +111,11 @@ CHAINS: dict[str, Chain] = {
         rpc_url="https://rpc.elysium.kinetiq.xyz",
         explorer="https://elysium.kinetiq.xyz/explorer",
     ),
+    "hyperevm": Chain(
+        chain_id=999, name="HyperEVM", symbol="HYPE",
+        rpc_url="https://rpc.hyperliquid.xyz/evm",
+        explorer="https://hyperscan.com",
+    ),
     # Non-EVM
     "solana": Chain(
         chain_id=0, name="Solana", symbol="SOL",
