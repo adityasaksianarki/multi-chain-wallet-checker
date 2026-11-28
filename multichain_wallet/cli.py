@@ -8,7 +8,7 @@ import sys
 
 from multichain_wallet import __version__
 from multichain_wallet.checker import WalletChecker
-from multichain_wallet.chains import CHAINS
+from multichain_wallet.chains import CHAIN_ALIASES, CHAINS
 
 
 def _format_table(summary) -> str:
@@ -64,7 +64,8 @@ def main(argv: list[str] | None = None):
     )
     parser.add_argument(
         "-c", "--chains", nargs="*", default=None,
-        help=f"Chains to check (default: all). Options: {', '.join(CHAINS.keys())}",
+        help=f"Chains to check (default: all). Options: {', '.join(CHAINS.keys())}. "
+             f"Aliases: {', '.join(sorted(CHAIN_ALIASES))}",
     )
     parser.add_argument("--json", action="store_true", dest="as_json", help="Output as JSON")
     parser.add_argument("--workers", type=int, default=8, help="Max parallel workers (default: 8)")

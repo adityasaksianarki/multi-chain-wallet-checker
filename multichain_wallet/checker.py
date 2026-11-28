@@ -10,7 +10,7 @@ from typing import Optional
 import requests
 from web3 import Web3
 
-from multichain_wallet.chains import CHAINS, Chain
+from multichain_wallet.chains import CHAINS, Chain, normalize_chain_name
 from multichain_wallet.validation import validate_address
 
 # Transient failures worth retrying: transport-level problems (dropped
@@ -70,7 +70,7 @@ class WalletChecker:
         if chains is None:
             self.chains = list(CHAINS.keys())
         else:
-            self.chains = [c.lower() for c in chains]
+            self.chains = [normalize_chain_name(c) for c in chains]
             unknown = set(self.chains) - set(CHAINS)
             if unknown:
                 raise ValueError(f"Unknown chains: {unknown}. Available: {list(CHAINS.keys())}")
@@ -109,7 +109,7 @@ class WalletChecker:
         Raises ValueError if the address is not valid for that chain's
         type.
         """
-        chain = chain.lower()
+        chain = normalize_chain_name(chain)
         if chain not in CHAINS:
             return BalanceResult(
                 chain=chain, symbol="?", balance=0,

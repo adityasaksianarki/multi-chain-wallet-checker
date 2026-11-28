@@ -14,6 +14,38 @@ class Chain:
     is_evm: bool = True
 
 
+# ── Chain-name aliases ────────────────────────────────────────────────────
+# Short/common names accepted anywhere a chain name is given (CLI -c or
+# WalletChecker), case-insensitive. Keys must not collide with canonical
+# CHAINS keys; values must be canonical CHAINS keys.
+CHAIN_ALIASES: dict[str, str] = {
+    "eth": "ethereum",
+    "bnb": "bsc",
+    "matic": "polygon",
+    "pol": "polygon",
+    "op": "optimism",
+    "arb": "arbitrum",
+    "avax": "avalanche",
+    "ftm": "fantom",
+    "sol": "solana",
+    "btc": "bitcoin",
+    "xdai": "gnosis",
+    "cro": "cronos",
+    "mnt": "mantle",
+    "hyperliquid": "hyperevm",
+}
+
+
+def normalize_chain_name(name: str) -> str:
+    """Return the canonical chain key for a name or alias (case-insensitive).
+
+    Unknown names pass through unchanged so the caller can report them
+    as unknown.
+    """
+    key = name.lower()
+    return CHAIN_ALIASES.get(key, key)
+
+
 # ── Public RPC endpoints (no key required) ──────────────────────────────
 # These are rate-limited public endpoints. For production use, get a free
 # key from Alchemy, Infura, or QuickNode and override via env vars.

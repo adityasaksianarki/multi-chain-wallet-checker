@@ -40,6 +40,10 @@ multichain 5FHwkrdxntdK24hgQU8qgBjn35Y1zwhz1GZwCNA9yoCr -c solana
 multichain bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh -c bitcoin
 ```
 
+Chain names also accept short aliases: `eth`, `bnb`, `matic`, `pol`, `op`,
+`arb`, `avax`, `ftm`, `sol`, `btc`, `xdai`, `cro`, `mnt`, `hyperliquid`
+(e.g. `multichain <address> -c eth bnb sol`).
+
 ## Python API
 
 ```python
