@@ -84,7 +84,10 @@ for r in summary.non_zero:
 
 ## Custom RPC
 
-Override RPC endpoints via environment variables:
+Override RPC endpoints via environment variables. Every chain honours
+`<CHAIN_KEY>_RPC_URL` (e.g. `BSC_RPC_URL`, `POLYGON_RPC_URL`,
+`BITCOIN_RPC_URL`); Ethereum and Solana also accept the short forms
+below. The short form wins when both are set.
 
 ```bash
 export ETH_RPC_URL="https://eth-mainnet.g.alchemy.com/v2/YOUR_KEY"

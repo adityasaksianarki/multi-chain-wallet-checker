@@ -1,5 +1,6 @@
 """Chain configuration — RPC endpoints and native token metadata."""
 
+import os
 from dataclasses import dataclass
 
 
@@ -164,3 +165,59 @@ CHAINS: dict[str, Chain] = {
         is_evm=False,
     ),
 }
+
+
+# ── Custom RPC overrides via environment ────────────────────────────────
+# The README documents ETH_RPC_URL / SOL_RPC_URL; the generic scheme is
+# <CHAIN_KEY>_RPC_URL for every chain (e.g. BSC_RPC_URL, POLYGON_RPC_URL,
+# BITCOIN_RPC_URL). The short documented names take precedence over the
+# generic form when both are set. An empty value is treated as unset.
+# Overrides are applied at import time so every consumer of CHAINS (the
+# checker, the CLI) picks them up without extra plumbing; call
+# apply_rpc_overrides() again after changing the environment at runtime.
+CHAIN_RPC_ENV_ALIASES: dict[str, str] = {
+    "ethereum": "ETH_RPC_URL",
+    "solana": "SOL_RPC_URL",
+}
+
+_DEFAULT_RPC_URLS: dict[str, str] = {key: c.rpc_url for key, c in CHAINS.items()}
+
+
+def rpc_env_var(chain_key: str) -> str:
+    """Env-var name that overrides the RPC URL for a canonical chain key."""
+    return CHAIN_RPC_ENV_ALIASES.get(chain_key, f"{chain_key.upper()}_RPC_URL")
+
+
+def resolve_rpc_url(chain_key: str, default: str | None = None) -> str:
+    """Effective RPC URL for a chain key: env override if set, else default.
+
+    Checks the short alias first (e.g. ETH_RPC_URL), then the generic
+    <CHAIN_KEY>_RPC_URL form. Raises KeyError for an unknown chain key
+    unless an explicit default is given.
+    """
+    if default is None:
+        default = _DEFAULT_RPC_URLS[chain_key]
+    for var in (CHAIN_RPC_ENV_ALIASES.get(chain_key), f"{chain_key.upper()}_RPC_URL"):
+        if var is None:
+            continue
+        value = os.environ.get(var)
+        if value:
+            return value
+    return default
+
+
+def apply_rpc_overrides(chains: dict[str, Chain] = CHAINS) -> dict[str, Chain]:
+    """Apply env-var RPC overrides to the chain table in place."""
+    for key, chain in chains.items():
+        chain.rpc_url = resolve_rpc_url(key, chain.rpc_url)
+    return chains
+
+
+def reset_rpc_urls(chains: dict[str, Chain] = CHAINS) -> dict[str, Chain]:
+    """Restore the built-in default RPC URLs (undo apply_rpc_overrides)."""
+    for key, chain in chains.items():
+        chain.rpc_url = _DEFAULT_RPC_URLS[key]
+    return chains
+
+
+apply_rpc_overrides()
