@@ -35,6 +35,16 @@ class BalanceResult:
     balance: float
     explorer_url: str
     error: Optional[str] = None
+    # Native-token decimals for this chain (8 for Bitcoin, 9 for
+    # Solana, 18 for EVM chains). Display formatting must use this,
+    # not a hardcoded precision: a 1-satoshi balance (0.00000001 BTC)
+    # would otherwise round to 0.000000 in the table.
+    decimals: int = 18
+
+    @property
+    def formatted_balance(self) -> str:
+        """Balance rendered with this chain's native precision."""
+        return f"{self.balance:.{self.decimals}f}"
 
 
 @dataclass
@@ -57,7 +67,7 @@ class WalletChecker:
         checker = WalletChecker()
         summary = checker.check_all("0xabc...")
         for r in summary.non_zero:
-            print(f"{r.chain}: {r.balance:.6f} {r.symbol}")
+            print(f"{r.chain}: {r.formatted_balance} {r.symbol}")
     """
 
     def __init__(self, chains: Optional[list[str]] = None, timeout: int = 15,
@@ -128,11 +138,13 @@ class WalletChecker:
             return BalanceResult(
                 chain=c.name, symbol=c.symbol,
                 balance=balance, explorer_url=explorer,
+                decimals=c.decimals,
             )
         except Exception as exc:
             return BalanceResult(
                 chain=c.name, symbol=c.symbol, balance=0,
                 explorer_url="", error=str(exc),
+                decimals=c.decimals,
             )
 
     def _fetch_balance(self, address: str, chain_name: str, chain: Chain) -> float:

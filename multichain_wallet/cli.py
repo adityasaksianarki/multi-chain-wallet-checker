@@ -20,7 +20,7 @@ def _format_table(summary) -> str:
     has_balance = False
     for r in summary.non_zero:
         has_balance = True
-        lines.append(f"  ✅ {r.chain:<20} {r.balance:>14.6f} {r.symbol}")
+        lines.append(f"  ✅ {r.chain:<20} {r.formatted_balance:>22} {r.symbol}")
         lines.append(f"     {r.explorer_url}")
 
     if not has_balance:
