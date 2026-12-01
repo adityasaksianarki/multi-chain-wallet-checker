@@ -217,3 +217,13 @@ def test_unknown_chain_exits_1(monkeypatch, capsys):
         main([EVM_ADDRESS, "-c", "notachain"])
     assert exc.value.code == 1
     assert "Unknown chains" in capsys.readouterr().err
+
+
+def test_empty_chain_selection_exits_1(monkeypatch, capsys):
+    # `-c` with no values parses to [] — must fail fast, not print
+    # "across 0 chains" and then blame the (valid) address.
+    monkeypatch.setattr(cli_mod, "WalletChecker", WalletChecker)
+    with pytest.raises(SystemExit) as exc:
+        main([EVM_ADDRESS, "-c"])
+    assert exc.value.code == 1
+    assert "No chains selected" in capsys.readouterr().err

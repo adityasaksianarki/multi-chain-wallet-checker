@@ -175,6 +175,13 @@ def test_unknown_chain_in_constructor_raises():
         WalletChecker(chains=["ethereum", "notachain"])
 
 
+def test_empty_chain_list_in_constructor_raises():
+    # `-c` with no values parses to []; checking "0 chains" then blaming
+    # the (valid) address is misleading — fail fast with a clear error.
+    with pytest.raises(ValueError, match="No chains selected"):
+        WalletChecker(chains=[])
+
+
 def test_check_invalid_address_raises_value_error():
     with pytest.raises(ValueError, match="Invalid wallet address"):
         WalletChecker(chains=["ethereum"]).check("not-an-address", "ethereum")

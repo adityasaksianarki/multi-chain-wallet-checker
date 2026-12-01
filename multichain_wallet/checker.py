@@ -81,6 +81,11 @@ class WalletChecker:
             self.chains = list(CHAINS.keys())
         else:
             self.chains = [normalize_chain_name(c) for c in chains]
+            if not self.chains:
+                raise ValueError(
+                    "No chains selected: pass at least one chain with -c, "
+                    "or omit -c to check all chains"
+                )
             unknown = set(self.chains) - set(CHAINS)
             if unknown:
                 raise ValueError(f"Unknown chains: {unknown}. Available: {list(CHAINS.keys())}")
