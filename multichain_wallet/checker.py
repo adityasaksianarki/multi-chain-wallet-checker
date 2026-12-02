@@ -80,7 +80,10 @@ class WalletChecker:
         if chains is None:
             self.chains = list(CHAINS.keys())
         else:
-            self.chains = [normalize_chain_name(c) for c in chains]
+            # Deduplicate while preserving order: `-c ethereum ethereum`
+            # (or `eth ethereum`, aliases included) must check each chain
+            # once, not once per mention. dict.fromkeys keeps first order.
+            self.chains = list(dict.fromkeys(normalize_chain_name(c) for c in chains))
             if not self.chains:
                 raise ValueError(
                     "No chains selected: pass at least one chain with -c, "
