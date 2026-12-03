@@ -24,6 +24,9 @@ pip install -e .
 # Check all chains
 multichain 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
 
+# Same, without installing the console script
+python -m multichain_wallet 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
+
 # Specific chains only
 multichain 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 -c ethereum arbitrum base
 
