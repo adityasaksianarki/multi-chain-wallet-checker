@@ -53,13 +53,26 @@ def _summary_to_json(summary) -> dict:
     }
 
 
+def _format_chain_list() -> str:
+    """One row per supported chain: name, symbol, chain_id, type."""
+    lines = [f"Supported chains ({len(CHAINS)}):"]
+    lines.append(f"{'Chain':<20} {'Symbol':<8} {'Chain ID':<10} Type")
+    lines.append("─" * 50)
+    for chain in CHAINS.values():
+        lines.append(
+            f"{chain.name:<20} {chain.symbol:<8} {chain.chain_id:<10} "
+            f"{'EVM' if chain.is_evm else 'non-EVM'}"
+        )
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(
         prog="multichain",
         description="Check crypto wallet balances across 21 chains.",
     )
     parser.add_argument(
-        "addresses", nargs="+", metavar="address",
+        "addresses", nargs="*", metavar="address",
         help="One or more wallet addresses (EVM 0x... or Solana/BTC)",
     )
     parser.add_argument(
@@ -70,9 +83,18 @@ def main(argv: list[str] | None = None):
     parser.add_argument("--json", action="store_true", dest="as_json", help="Output as JSON")
     parser.add_argument("--workers", type=int, default=8, help="Max parallel workers (default: 8)")
     parser.add_argument("--timeout", type=int, default=15, help="Per-request timeout in seconds (default: 15)")
+    parser.add_argument("--list-chains", action="store_true", help="List supported chains and exit")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
 
     args = parser.parse_args(argv)
+
+    if args.list_chains:
+        # Listing needs no address, no timeout, and no RPC call.
+        print(_format_chain_list())
+        return
+
+    if not args.addresses:
+        parser.error("the following arguments are required: address")
 
     if args.timeout <= 0:
         print("Error: --timeout must be a positive number of seconds", file=sys.stderr)

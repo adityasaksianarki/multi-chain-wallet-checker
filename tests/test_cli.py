@@ -201,6 +201,37 @@ def test_bad_address_in_batch_reports_error_but_checks_the_rest(monkeypatch, cap
     assert "Error: not-an-address: Invalid wallet address" in err.err
 
 
+# ── --list-chains (Day 18) ──────────────────────────────────────────────
+
+def test_list_chains_lists_every_chain_and_exits_0(capsys):
+    main(["--list-chains"])
+    out = capsys.readouterr().out
+    # No checker is built: listing needs no address and no RPC call.
+    assert FakeChecker.instances == []
+    from multichain_wallet.chains import CHAINS
+    assert f"Supported chains ({len(CHAINS)}):" in out
+    for key, chain in CHAINS.items():
+        assert chain.name in out
+        assert chain.symbol in out
+        assert str(chain.chain_id) in out
+        assert ("EVM" if chain.is_evm else "non-EVM") in out
+
+
+def test_list_chains_needs_no_address_and_ignores_bad_timeout(capsys):
+    # --list-chains short-circuits before address/timeout validation.
+    main(["--list-chains", "--timeout", "0"])
+    assert "Supported chains" in capsys.readouterr().out
+
+
+def test_list_chains_row_fields_are_present(capsys):
+    main(["--list-chains"])
+    out = capsys.readouterr().out
+    assert "Ethereum" in out and "ETH" in out
+    assert "Solana" in out and "SOL" in out and "non-EVM" in out
+    assert "Bitcoin" in out and "BTC" in out
+    assert "HyperEVM" in out and "999" in out
+
+
 # ── Exit codes (real checker: validation fails before any RPC call) ──────
 
 def test_bad_address_exits_1(monkeypatch, capsys):
