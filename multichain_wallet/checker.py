@@ -40,6 +40,9 @@ class BalanceResult:
     # not a hardcoded precision: a 1-satoshi balance (0.00000001 BTC)
     # would otherwise round to 0.000000 in the table.
     decimals: int = 18
+    # EVM chain id from CHAINS (1 for Ethereum, 56 for BSC, ...).
+    # Non-EVM chains have no chain id and use the 0 sentinel.
+    chain_id: int = 0
 
     @property
     def formatted_balance(self) -> str:
@@ -146,13 +149,13 @@ class WalletChecker:
             return BalanceResult(
                 chain=c.name, symbol=c.symbol,
                 balance=balance, explorer_url=explorer,
-                decimals=c.decimals,
+                decimals=c.decimals, chain_id=c.chain_id,
             )
         except Exception as exc:
             return BalanceResult(
                 chain=c.name, symbol=c.symbol, balance=0,
                 explorer_url="", error=str(exc),
-                decimals=c.decimals,
+                decimals=c.decimals, chain_id=c.chain_id,
             )
 
     def _fetch_balance(self, address: str, chain_name: str, chain: Chain) -> float:

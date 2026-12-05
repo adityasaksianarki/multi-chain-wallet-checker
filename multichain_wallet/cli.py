@@ -45,6 +45,7 @@ def _summary_to_json(summary) -> dict:
         "balances": [
             {
                 "chain": r.chain, "symbol": r.symbol,
+                "chain_id": r.chain_id,
                 "balance": r.balance, "explorer": r.explorer_url,
                 "error": r.error,
             }

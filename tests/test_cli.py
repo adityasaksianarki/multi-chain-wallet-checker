@@ -54,11 +54,13 @@ class FakeChecker:
                 BalanceResult(
                     chain="Ethereum", symbol="ETH", balance=1.5,
                     explorer_url=f"https://etherscan.io/address/{address}",
+                    chain_id=1,
                 ),
                 BalanceResult(
                     chain="Solana", symbol="SOL", balance=0.0,
                     explorer_url="",
                     error="node down",
+                    chain_id=0,
                 ),
             ],
             total_chains_checked=2,
@@ -135,12 +137,14 @@ def test_json_output_shape(capsys):
     assert eth == {
         "chain": "Ethereum",
         "symbol": "ETH",
+        "chain_id": 1,
         "balance": 1.5,
         "explorer": f"https://etherscan.io/address/{EVM_ADDRESS}",
         "error": None,
     }
     sol = out["balances"][1]
     assert sol["chain"] == "Solana"
+    assert sol["chain_id"] == 0
     assert sol["balance"] == 0.0
     assert sol["error"] == "node down"
 
