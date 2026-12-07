@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import concurrent.futures
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Optional
@@ -80,6 +81,13 @@ class WalletChecker:
         # attempts is retry_delay, 2*retry_delay, 4*retry_delay, ...
         self.max_attempts = max(1, max_attempts)
         self.retry_delay = retry_delay
+        # One cached Web3 provider per chain, built lazily on first use
+        # and reused across checks: _evm_balance used to rebuild the
+        # HTTPProvider on every call, so multi-address runs reconnected
+        # per chain per address. The lock guards the lazy build because
+        # check_all runs chains in parallel threads.
+        self._web3_providers: dict[str, Web3] = {}
+        self._web3_lock = threading.Lock()
         if chains is None:
             self.chains = list(CHAINS.keys())
         else:
@@ -160,7 +168,7 @@ class WalletChecker:
 
     def _fetch_balance(self, address: str, chain_name: str, chain: Chain) -> float:
         if chain.is_evm:
-            return self._evm_balance(address, chain)
+            return self._evm_balance(address, chain_name, chain)
         if chain_name == "solana":
             return self._solana_balance(address, chain)
         if chain_name == "bitcoin":
@@ -188,8 +196,27 @@ class WalletChecker:
                 time.sleep(self.retry_delay * 2 ** (attempt - 1))
         raise last_exc  # pragma: no cover - loop always returns or raises
 
-    def _evm_balance(self, address: str, chain: Chain) -> float:
-        w3 = Web3(Web3.HTTPProvider(chain.rpc_url, request_kwargs={"timeout": self.timeout}))
+    def _get_web3(self, chain_name: str, chain: Chain) -> Web3:
+        """Return the cached Web3 provider for a chain, building it once.
+
+        Keyed by chain name, so two chains sharing an RPC URL still get
+        their own provider. Double-checked locking keeps the parallel
+        check_all threads from building the same provider twice.
+        """
+        provider = self._web3_providers.get(chain_name)
+        if provider is None:
+            with self._web3_lock:
+                provider = self._web3_providers.get(chain_name)
+                if provider is None:
+                    provider = Web3(Web3.HTTPProvider(
+                        chain.rpc_url,
+                        request_kwargs={"timeout": self.timeout},
+                    ))
+                    self._web3_providers[chain_name] = provider
+        return provider
+
+    def _evm_balance(self, address: str, chain_name: str, chain: Chain) -> float:
+        w3 = self._get_web3(chain_name, chain)
         if not w3.is_connected():
             raise ConnectionError(f"Cannot connect to {chain.name} RPC")
         checksum = Web3.to_checksum_address(address)
