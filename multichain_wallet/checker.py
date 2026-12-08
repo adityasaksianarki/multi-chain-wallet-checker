@@ -241,9 +241,17 @@ class WalletChecker:
         resp = requests.get(url, timeout=self.timeout)
         resp.raise_for_status()
         data = resp.json()
-        # blockstream returns funded - spent in satoshis
+        # Blockstream returns funded - spent in satoshis, split into
+        # confirmed (chain_stats) and unconfirmed (mempool_stats). The
+        # old code read only chain_stats, so an incoming payment that
+        # hadn't been mined yet was invisible, and an unconfirmed spend
+        # didn't subtract. Include both: the reported balance is the
+        # wallet's total (confirmed + unconfirmed) balance.
         stats = data.get("chain_stats", {})
         funded = stats.get("funded_txo_sum", 0)
         spent = stats.get("spent_txo_sum", 0)
+        mempool = data.get("mempool_stats", {})
+        funded += mempool.get("funded_txo_sum", 0)
+        spent += mempool.get("spent_txo_sum", 0)
         satoshis = funded - spent
         return satoshis / 10 ** chain.decimals
