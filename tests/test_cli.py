@@ -37,9 +37,10 @@ class FakeChecker:
 
     instances = []
 
-    def __init__(self, chains=None, timeout=15):
+    def __init__(self, chains=None, timeout=15, token=None):
         self.chains_arg = chains
         self.timeout = timeout
+        self.token = token
         self.chains = chains or ["ethereum", "solana"]
         self.addresses = []
         FakeChecker.instances.append(self)
@@ -108,6 +109,16 @@ def test_non_positive_timeout_exits_1(capsys):
             main([EVM_ADDRESS, "--timeout", bad])
         assert exc.value.code == 1
         assert "--timeout must be a positive" in capsys.readouterr().err
+
+
+def test_default_token_is_none():
+    main([EVM_ADDRESS])
+    assert FakeChecker.instances[-1].token is None
+
+
+def test_token_flag_passes_through():
+    main([EVM_ADDRESS, "--token", "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"])
+    assert FakeChecker.instances[-1].token == "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
 
 
 def test_version_exits_0(capsys):

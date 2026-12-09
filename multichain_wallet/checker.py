@@ -12,7 +12,7 @@ import requests
 from web3 import Web3
 
 from multichain_wallet.chains import CHAINS, Chain, normalize_chain_name
-from multichain_wallet.validation import validate_address
+from multichain_wallet.validation import is_evm_address, validate_address
 
 # Transient failures worth retrying: transport-level problems (dropped
 # connections, proxy flakes, timeouts, 5xx/429 from the RPC). Anything
@@ -27,6 +27,28 @@ def _retryable_http_status(exc: requests.exceptions.HTTPError) -> bool:
     if resp is None:
         return True
     return resp.status_code == 429 or resp.status_code >= 500
+
+
+# Minimal ERC-20 ABI: only the read-only calls a balance check needs.
+# decimals()/symbol() are best-effort (some tokens omit them); the
+# balanceOf call is the one that must succeed.
+ERC20_ABI = [
+    {
+        "constant": True, "inputs": [{"name": "_owner", "type": "address"}],
+        "name": "balanceOf", "outputs": [{"name": "balance", "type": "uint256"}],
+        "type": "function",
+    },
+    {
+        "constant": True, "inputs": [],
+        "name": "decimals", "outputs": [{"name": "", "type": "uint8"}],
+        "type": "function",
+    },
+    {
+        "constant": True, "inputs": [],
+        "name": "symbol", "outputs": [{"name": "", "type": "string"}],
+        "type": "function",
+    },
+]
 
 
 @dataclass
@@ -75,8 +97,21 @@ class WalletChecker:
     """
 
     def __init__(self, chains: Optional[list[str]] = None, timeout: int = 15,
-                 max_attempts: int = 3, retry_delay: float = 0.5):
+                 max_attempts: int = 3, retry_delay: float = 0.5,
+                 token: Optional[str] = None):
         self.timeout = timeout
+        # ERC-20 contract address for token balances (EVM chains only).
+        # When set, check_all/check report the token balance instead of
+        # the native balance; non-EVM chains report a clear error.
+        if token is not None:
+            if not is_evm_address(token):
+                raise ValueError(
+                    f"Invalid token contract address: {token!r} "
+                    "(expected a 0x-prefixed 40-hex-char address)"
+                )
+            self.token = Web3.to_checksum_address(token)
+        else:
+            self.token = None
         # Total attempts per RPC call (1 = no retry); backoff between
         # attempts is retry_delay, 2*retry_delay, 4*retry_delay, ...
         self.max_attempts = max(1, max_attempts)
@@ -152,12 +187,14 @@ class WalletChecker:
     def _check_single(self, address: str, chain_name: str) -> BalanceResult:
         c = CHAINS[chain_name]
         try:
-            balance = self._with_retry(lambda: self._fetch_balance(address, chain_name, c))
+            balance, symbol, decimals = self._with_retry(
+                lambda: self._fetch_balance(address, chain_name, c)
+            )
             explorer = f"{c.explorer}/address/{address}"
             return BalanceResult(
-                chain=c.name, symbol=c.symbol,
+                chain=c.name, symbol=symbol,
                 balance=balance, explorer_url=explorer,
-                decimals=c.decimals, chain_id=c.chain_id,
+                decimals=decimals, chain_id=c.chain_id,
             )
         except Exception as exc:
             return BalanceResult(
@@ -166,13 +203,26 @@ class WalletChecker:
                 decimals=c.decimals, chain_id=c.chain_id,
             )
 
-    def _fetch_balance(self, address: str, chain_name: str, chain: Chain) -> float:
+    def _fetch_balance(self, address: str, chain_name: str, chain: Chain
+                         ) -> tuple[float, str, int]:
+        """Return (balance, display symbol, decimals) for one chain.
+
+        Native balances use the chain's symbol/decimals from CHAINS;
+        with --token, EVM chains return the token's balanceOf scaled by
+        the token's own decimals, with the token's on-chain symbol.
+        """
+        if self.token is not None and not chain.is_evm:
+            raise RuntimeError(
+                "ERC-20 token balances are only supported on EVM chains"
+            )
         if chain.is_evm:
-            return self._evm_balance(address, chain_name, chain)
+            if self.token is not None:
+                return self._erc20_balance(address, chain_name, chain)
+            return self._evm_balance(address, chain_name, chain), chain.symbol, chain.decimals
         if chain_name == "solana":
-            return self._solana_balance(address, chain)
+            return self._solana_balance(address, chain), chain.symbol, chain.decimals
         if chain_name == "bitcoin":
-            return self._bitcoin_balance(address, chain)
+            return self._bitcoin_balance(address, chain), chain.symbol, chain.decimals
         raise RuntimeError("Unsupported chain type")
 
     def _with_retry(self, fn):
@@ -222,6 +272,35 @@ class WalletChecker:
         checksum = Web3.to_checksum_address(address)
         wei = w3.eth.get_balance(checksum)
         return float(Web3.from_wei(wei, "ether"))
+
+    def _erc20_balance(self, address: str, chain_name: str, chain: Chain
+                       ) -> tuple[float, str, int]:
+        """ERC-20 balanceOf for the configured token on one EVM chain.
+
+        Returns (balance, token symbol, token decimals). decimals() and
+        symbol() are best-effort — tokens that omit them fall back to 18
+        decimals and the "TOKEN" symbol — but a transient failure there
+        still propagates so the retry wrapper can re-attempt the call.
+        """
+        w3 = self._get_web3(chain_name, chain)
+        if not w3.is_connected():
+            raise ConnectionError(f"Cannot connect to {chain.name} RPC")
+        contract = w3.eth.contract(address=self.token, abi=ERC20_ABI)
+        checksum = Web3.to_checksum_address(address)
+        raw = contract.functions.balanceOf(checksum).call()
+        try:
+            decimals = contract.functions.decimals().call()
+        except RETRYABLE_EXCEPTIONS:
+            raise
+        except Exception:
+            decimals = 18
+        try:
+            symbol = contract.functions.symbol().call()
+        except RETRYABLE_EXCEPTIONS:
+            raise
+        except Exception:
+            symbol = "TOKEN"
+        return raw / 10 ** decimals, symbol, decimals
 
     def _solana_balance(self, address: str, chain: Chain) -> float:
         payload = {

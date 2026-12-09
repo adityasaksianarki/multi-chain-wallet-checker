@@ -85,6 +85,9 @@ def main(argv: list[str] | None = None):
     parser.add_argument("--workers", type=int, default=8, help="Max parallel workers (default: 8)")
     parser.add_argument("--timeout", type=int, default=15, help="Per-request timeout in seconds (default: 15)")
     parser.add_argument("--list-chains", action="store_true", help="List supported chains and exit")
+    parser.add_argument("--token", default=None, metavar="CONTRACT",
+                        help="ERC-20 contract address: check token balances instead of "
+                             "native balances (EVM chains only)")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
 
     args = parser.parse_args(argv)
@@ -102,7 +105,7 @@ def main(argv: list[str] | None = None):
         sys.exit(1)
 
     try:
-        checker = WalletChecker(chains=args.chains, timeout=args.timeout)
+        checker = WalletChecker(chains=args.chains, timeout=args.timeout, token=args.token)
     except ValueError as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
