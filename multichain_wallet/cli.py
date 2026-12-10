@@ -67,6 +67,27 @@ def _format_chain_list() -> str:
     return "\n".join(lines)
 
 
+def _read_addresses_from_file(path: str) -> list[str]:
+    """One address per line; blank lines and `#` comments are skipped.
+
+    Raises ValueError for an unreadable file or a file with no addresses.
+    """
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = f.readlines()
+    except OSError as e:
+        raise ValueError(f"Cannot read address file {path!r}: {e.strerror or e}")
+    addresses = []
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        addresses.append(line)
+    if not addresses:
+        raise ValueError(f"No addresses found in {path!r}")
+    return addresses
+
+
 def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(
         prog="multichain",
@@ -85,6 +106,9 @@ def main(argv: list[str] | None = None):
     parser.add_argument("--workers", type=int, default=8, help="Max parallel workers (default: 8)")
     parser.add_argument("--timeout", type=int, default=15, help="Per-request timeout in seconds (default: 15)")
     parser.add_argument("--list-chains", action="store_true", help="List supported chains and exit")
+    parser.add_argument("--file", default=None, metavar="PATH",
+                        help="File with one wallet address per line (blank lines "
+                             "and # comments are skipped)")
     parser.add_argument("--token", default=None, metavar="CONTRACT",
                         help="ERC-20 contract address: check token balances instead of "
                              "native balances (EVM chains only)")
@@ -97,8 +121,21 @@ def main(argv: list[str] | None = None):
         print(_format_chain_list())
         return
 
-    if not args.addresses:
+    if not args.addresses and not args.file:
         parser.error("the following arguments are required: address")
+
+    if args.file:
+        try:
+            file_addresses = _read_addresses_from_file(args.file)
+        except ValueError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(1)
+    else:
+        file_addresses = []
+
+    # Positional addresses come first, then the file's (a bad address in
+    # either source is reported per-wallet, never aborts the batch).
+    addresses = list(args.addresses) + file_addresses
 
     if args.timeout <= 0:
         print("Error: --timeout must be a positive number of seconds", file=sys.stderr)
@@ -112,7 +149,7 @@ def main(argv: list[str] | None = None):
 
     summaries = []
     failed = 0
-    for address in args.addresses:
+    for address in addresses:
         print(f"Checking {address} across {len(checker.chains)} chains...", file=sys.stderr)
         try:
             summaries.append(checker.check_all(address, max_workers=args.workers))
