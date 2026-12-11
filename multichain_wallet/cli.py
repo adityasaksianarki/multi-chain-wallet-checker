@@ -172,6 +172,20 @@ def main(argv: list[str] | None = None):
     if failed:
         sys.exit(1)
 
+    # A total RPC failure used to exit 0 after printing the errors section,
+    # so scripts could not tell it apart from a successful run. Exit 2
+    # when every chain errored for every checked wallet (a partial
+    # failure still exits 0 — at least one balance was retrieved).
+    if all(
+        s.total_chains_checked > 0 and s.errors == s.total_chains_checked
+        for s in summaries
+    ):
+        print(
+            "Error: all chains failed — no balances could be checked",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+
 
 if __name__ == "__main__":
     main()
