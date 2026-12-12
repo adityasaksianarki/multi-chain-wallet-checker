@@ -14,6 +14,18 @@ class Chain:
     decimals: int = 18
     is_evm: bool = True
 
+    def __post_init__(self) -> None:
+        # Fail fast on a typo'd entry instead of at first RPC call.
+        # chain_id == 0 is the sentinel for non-EVM chains (solana, bitcoin).
+        if self.chain_id < 0:
+            raise ValueError(f"chain_id must be >= 0, got {self.chain_id}")
+        if not self.rpc_url.startswith(("http://", "https://")):
+            raise ValueError(
+                f"rpc_url must be an http(s) URL, got {self.rpc_url!r}"
+            )
+        if not self.explorer.strip():
+            raise ValueError("explorer must be non-empty")
+
 
 # ── Chain-name aliases ────────────────────────────────────────────────────
 # Short/common names accepted anywhere a chain name is given (CLI -c or
