@@ -161,6 +161,11 @@ CHAINS: dict[str, Chain] = {
         rpc_url="https://rpc.hyperliquid.xyz/evm",
         explorer="https://hyperscan.com",
     ),
+    "sonic": Chain(
+        chain_id=146, name="Sonic", symbol="S",
+        rpc_url="https://rpc.soniclabs.com",
+        explorer="https://sonicscan.org",
+    ),
     # Non-EVM
     "solana": Chain(
         chain_id=0, name="Solana", symbol="SOL",

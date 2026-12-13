@@ -1,8 +1,8 @@
 # Multi-Chain Wallet Checker
 
-Check cryptocurrency wallet balances across **21 blockchains** in one command.
+Check cryptocurrency wallet balances across **22 blockchains** in one command.
 
-Supports EVM chains (Ethereum, BSC, Polygon, Arbitrum, Optimism, Base, and 13 more), Solana, and Bitcoin — all with a single CLI tool or Python API.
+Supports EVM chains (Ethereum, BSC, Polygon, Arbitrum, Optimism, Base, and 14 more), Solana, and Bitcoin — all with a single CLI tool or Python API.
 
 ## Install
 
@@ -82,6 +82,7 @@ for r in summary.non_zero:
 | Cronos | CRO | EVM |
 | Elysium | HYPE | EVM |
 | HyperEVM | HYPE | EVM |
+| Sonic | S | EVM |
 | Solana | SOL | Non-EVM |
 | Bitcoin | BTC | Non-EVM |
 

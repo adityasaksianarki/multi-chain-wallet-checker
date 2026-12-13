@@ -91,7 +91,7 @@ def _read_addresses_from_file(path: str) -> list[str]:
 def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(
         prog="multichain",
-        description="Check crypto wallet balances across 21 chains.",
+        description="Check crypto wallet balances across 22 chains.",
     )
     parser.add_argument(
         "addresses", nargs="*", metavar="address",

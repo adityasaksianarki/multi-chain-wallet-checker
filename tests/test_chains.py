@@ -7,6 +7,11 @@ The HyperEVM entry (chain id 999) carries the official Hyperliquid
 parameters, verified live against the public RPC on 2026-11-27:
 eth_chainId returned 0x3e7 (999), eth_getBalance on the zero address
 returned 0x442230cd04a29693baf0.
+
+The Sonic entry (chain id 146) carries the official Sonic Labs
+parameters, verified live against the public RPC on 2026-12-13:
+eth_chainId returned 0x92 (146), eth_getBalance on the zero address
+returned 0x15f1741c75c16742ff04e14.
 """
 
 from multichain_wallet.chains import CHAINS
@@ -42,3 +47,19 @@ def test_hyperevm_chain_entry():
 def test_hyperevm_chain_id_is_unique():
     ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
     assert ids.count(999) == 1
+
+
+def test_sonic_chain_entry():
+    sonic = CHAINS["sonic"]
+    assert sonic.chain_id == 146
+    assert sonic.name == "Sonic"
+    assert sonic.symbol == "S"
+    assert sonic.rpc_url == "https://rpc.soniclabs.com"
+    assert sonic.explorer == "https://sonicscan.org"
+    assert sonic.decimals == 18
+    assert sonic.is_evm is True
+
+
+def test_sonic_chain_id_is_unique():
+    ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
+    assert ids.count(146) == 1
