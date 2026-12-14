@@ -166,6 +166,11 @@ CHAINS: dict[str, Chain] = {
         rpc_url="https://rpc.soniclabs.com",
         explorer="https://sonicscan.org",
     ),
+    "berachain": Chain(
+        chain_id=80094, name="Berachain", symbol="BERA",
+        rpc_url="https://rpc.berachain.com",
+        explorer="https://berascan.com",
+    ),
     # Non-EVM
     "solana": Chain(
         chain_id=0, name="Solana", symbol="SOL",

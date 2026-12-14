@@ -12,6 +12,11 @@ The Sonic entry (chain id 146) carries the official Sonic Labs
 parameters, verified live against the public RPC on 2026-12-13:
 eth_chainId returned 0x92 (146), eth_getBalance on the zero address
 returned 0x15f1741c75c16742ff04e14.
+
+The Berachain entry (chain id 80094) carries the official Berachain
+parameters, verified live against the public RPC on 2026-12-14:
+eth_chainId returned 0x138de (80094), eth_getBalance on the zero address
+returned 0x1b7df2f72b62f2b61f9f6f1.
 """
 
 from multichain_wallet.chains import CHAINS
@@ -63,3 +68,19 @@ def test_sonic_chain_entry():
 def test_sonic_chain_id_is_unique():
     ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
     assert ids.count(146) == 1
+
+
+def test_berachain_chain_entry():
+    bera = CHAINS["berachain"]
+    assert bera.chain_id == 80094
+    assert bera.name == "Berachain"
+    assert bera.symbol == "BERA"
+    assert bera.rpc_url == "https://rpc.berachain.com"
+    assert bera.explorer == "https://berascan.com"
+    assert bera.decimals == 18
+    assert bera.is_evm is True
+
+
+def test_berachain_chain_id_is_unique():
+    ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
+    assert ids.count(80094) == 1
