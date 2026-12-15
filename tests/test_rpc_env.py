@@ -45,7 +45,7 @@ def test_rpc_env_var_names():
 
 def test_defaults_unchanged_when_no_env_set():
     apply_rpc_overrides()
-    assert CHAINS["ethereum"].rpc_url == "https://eth.llamarpc.com"
+    assert CHAINS["ethereum"].rpc_url == "https://ethereum-rpc.publicnode.com"
     assert CHAINS["solana"].rpc_url == "https://api.mainnet-beta.solana.com"
     assert CHAINS["bitcoin"].rpc_url == "https://blockstream.info/api"
 
@@ -75,7 +75,7 @@ def test_generic_chain_key_var_overrides_any_chain(monkeypatch):
 def test_empty_env_value_is_ignored(monkeypatch):
     monkeypatch.setenv("ETH_RPC_URL", "")
     apply_rpc_overrides()
-    assert CHAINS["ethereum"].rpc_url == "https://eth.llamarpc.com"
+    assert CHAINS["ethereum"].rpc_url == "https://ethereum-rpc.publicnode.com"
 
 
 def test_documented_alias_beats_generic_form(monkeypatch):
@@ -94,7 +94,7 @@ def test_reset_rpc_urls_restores_defaults(monkeypatch):
     apply_rpc_overrides()
     assert CHAINS["ethereum"].rpc_url == "https://custom.example"
     reset_rpc_urls()
-    assert CHAINS["ethereum"].rpc_url == "https://eth.llamarpc.com"
+    assert CHAINS["ethereum"].rpc_url == "https://ethereum-rpc.publicnode.com"
 
 
 class _CapturingWeb3:

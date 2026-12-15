@@ -67,7 +67,7 @@ CHAINS: dict[str, Chain] = {
     # EVM chains
     "ethereum": Chain(
         chain_id=1, name="Ethereum", symbol="ETH",
-        rpc_url="https://eth.llamarpc.com",
+        rpc_url="https://ethereum-rpc.publicnode.com",
         explorer="https://etherscan.io",
     ),
     "bsc": Chain(
@@ -77,7 +77,7 @@ CHAINS: dict[str, Chain] = {
     ),
     "polygon": Chain(
         chain_id=137, name="Polygon", symbol="POL",
-        rpc_url="https://polygon-rpc.com",
+        rpc_url="https://polygon-bor-rpc.publicnode.com",
         explorer="https://polygonscan.com",
     ),
     "arbitrum": Chain(
@@ -103,7 +103,7 @@ CHAINS: dict[str, Chain] = {
     ),
     "fantom": Chain(
         chain_id=250, name="Fantom", symbol="FTM",
-        rpc_url="https://rpc.ftm.tools",
+        rpc_url="https://rpcapi.fantom.network",
         explorer="https://ftmscan.com",
     ),
     "linea": Chain(

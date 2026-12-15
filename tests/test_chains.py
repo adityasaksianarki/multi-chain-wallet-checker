@@ -84,3 +84,15 @@ def test_berachain_chain_entry():
 def test_berachain_chain_id_is_unique():
     ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
     assert ids.count(80094) == 1
+
+
+def test_replaced_dead_rpc_endpoints():
+    # Liveness sweep 2026-12-15 (all 23 chains probed with eth_chainId +
+    # eth_getBalance): eth.llamarpc.com returned HTTP 525,
+    # polygon-rpc.com 401 "API key disabled, tenant disabled", and
+    # rpc.ftm.tools 401 "API key not found". The replacements below were
+    # verified live the same way (matching chain id + a real balance).
+    # Pin them so the dead endpoints are not reintroduced by accident.
+    assert CHAINS["ethereum"].rpc_url == "https://ethereum-rpc.publicnode.com"
+    assert CHAINS["polygon"].rpc_url == "https://polygon-bor-rpc.publicnode.com"
+    assert CHAINS["fantom"].rpc_url == "https://rpcapi.fantom.network"
