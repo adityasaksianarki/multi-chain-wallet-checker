@@ -27,7 +27,7 @@ multichain 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
 # Same, without installing the console script
 python -m multichain_wallet 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
 
-# Specific chains only
+# Specific chains only (-c / --chains)
 multichain 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 -c ethereum arbitrum base
 
 # JSON output
@@ -41,6 +41,23 @@ multichain 5FHwkrdxntdK24hgQU8qgBjn35Y1zwhz1GZwCNA9yoCr -c solana
 
 # Bitcoin wallet
 multichain bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh -c bitcoin
+
+# List supported chains (name, symbol, chain ID, type) and exit
+multichain --list-chains
+
+# Check every address in a file (one per line; blank lines and
+# # comments are skipped; positional addresses can be combined)
+multichain --file wallets.txt -c ethereum
+
+# ERC-20 token balance instead of the native balance (EVM chains only)
+multichain 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 -c bsc --token <erc20-contract-address>
+
+# Tune parallelism and the per-request timeout (defaults: 8 workers, 15s)
+multichain 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 --workers 16 --timeout 30
+
+# Version / full flag reference
+multichain --version
+multichain --help
 ```
 
 Chain names also accept short aliases: `eth`, `bnb`, `matic`, `pol`, `op`,

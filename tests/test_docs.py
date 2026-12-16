@@ -61,3 +61,17 @@ def test_pyproject_license_is_spdx_string():
     assert "License ::" not in pyproject
     match = re.search(r'^requires = \["setuptools>=(\d+)', pyproject, re.M)
     assert match and int(match.group(1)) >= 77
+
+
+def test_readme_documents_every_cli_flag():
+    """Every long flag the CLI defines must appear in the README, so a
+    new flag cannot ship undocumented (regression: --timeout, --workers,
+    --list-chains, --token and --file were all missing from Usage)."""
+    cli_src = (ROOT / "multichain_wallet" / "cli.py").read_text()
+    flags = set(re.findall(r'"(--[a-z][a-z-]*)"', cli_src))
+    # argparse adds these itself; they are not add_argument literals.
+    flags |= {"--help"}
+    assert flags, "no CLI flags found in cli.py"
+    readme = (ROOT / "README.md").read_text()
+    missing = sorted(f for f in flags if f not in readme)
+    assert not missing, f"flags missing from README: {missing}"
