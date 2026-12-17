@@ -141,6 +141,10 @@ def main(argv: list[str] | None = None):
         print("Error: --timeout must be a positive number of seconds", file=sys.stderr)
         sys.exit(1)
 
+    if args.workers <= 0:
+        print("Error: --workers must be a positive number", file=sys.stderr)
+        sys.exit(1)
+
     try:
         checker = WalletChecker(chains=args.chains, timeout=args.timeout, token=args.token)
     except ValueError as e:

@@ -111,6 +111,23 @@ def test_non_positive_timeout_exits_1(capsys):
         assert "--timeout must be a positive" in capsys.readouterr().err
 
 
+def test_non_positive_workers_exits_1_before_any_check(capsys):
+    # Regression: --workers 0 used to reach ThreadPoolExecutor and surface
+    # as a misleading per-wallet "max_workers must be greater than 0".
+    for bad in ("0", "-1"):
+        before = len(FakeChecker.instances)
+        with pytest.raises(SystemExit) as exc:
+            main([EVM_ADDRESS, "--workers", bad])
+        assert exc.value.code == 1
+        assert "--workers must be a positive" in capsys.readouterr().err
+        assert len(FakeChecker.instances) == before  # no checker built
+
+
+def test_positive_workers_passes_through():
+    main([EVM_ADDRESS, "--workers", "1"])
+    assert FakeChecker.instances[-1].workers_arg == 1
+
+
 def test_default_token_is_none():
     main([EVM_ADDRESS])
     assert FakeChecker.instances[-1].token is None
