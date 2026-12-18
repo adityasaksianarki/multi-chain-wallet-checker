@@ -88,6 +88,25 @@ def _read_addresses_from_file(path: str) -> list[str]:
     return addresses
 
 
+def _deduplicate_addresses(addresses: list[str]) -> list[str]:
+    """Drop repeated addresses, preserving first-seen order/spelling.
+
+    EVM (0x...) addresses are case-insensitive (checksum casing), so
+    case variants of the same wallet collapse; Solana/Bitcoin base58
+    addresses are case-sensitive and only exact repeats collapse.
+    Checking a duplicate would just repeat every RPC call.
+    """
+    seen = set()
+    unique = []
+    for address in addresses:
+        key = address.lower() if address.lower().startswith("0x") else address
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(address)
+    return unique
+
+
 def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(
         prog="multichain",
@@ -135,7 +154,7 @@ def main(argv: list[str] | None = None):
 
     # Positional addresses come first, then the file's (a bad address in
     # either source is reported per-wallet, never aborts the batch).
-    addresses = list(args.addresses) + file_addresses
+    addresses = _deduplicate_addresses(list(args.addresses) + file_addresses)
 
     if args.timeout <= 0:
         print("Error: --timeout must be a positive number of seconds", file=sys.stderr)
