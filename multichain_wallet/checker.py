@@ -99,6 +99,11 @@ class WalletChecker:
     def __init__(self, chains: Optional[list[str]] = None, timeout: int = 15,
                  max_attempts: int = 3, retry_delay: float = 0.5,
                  token: Optional[str] = None):
+        # Reject non-positive timeouts up front (the CLI already does
+        # for --timeout): as a library, timeout=0 would otherwise reach
+        # requests/Web3 and fail obscurely per chain.
+        if timeout <= 0:
+            raise ValueError("timeout must be a positive number of seconds")
         self.timeout = timeout
         # ERC-20 contract address for token balances (EVM chains only).
         # When set, check_all/check report the token balance instead of
@@ -148,6 +153,10 @@ class WalletChecker:
         the selected chain types, instead of collecting one RPC error
         per chain.
         """
+        # Same upfront validation as the CLI's --workers: max_workers=0
+        # would otherwise surface as ThreadPoolExecutor's own error.
+        if max_workers <= 0:
+            raise ValueError("max_workers must be a positive number")
         validate_address(address, self.chains)
         summary = WalletSummary(address=address)
 
