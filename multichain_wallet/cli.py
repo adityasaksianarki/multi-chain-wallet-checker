@@ -37,7 +37,16 @@ def _format_table(summary) -> str:
     return "\n".join(lines)
 
 
-def _summary_to_json(summary) -> dict:
+def _summary_to_json(summary, non_zero_only: bool = False) -> dict:
+    # --non-zero hides zero-balance chains (with 23 chains the JSON is
+    # mostly zeros for a typical wallet); error results are always kept
+    # so a failed chain is never silently dropped. The table output
+    # already shows only non-zero balances plus the errors section.
+    results = (
+        [r for r in summary.results if r.balance > 0 or r.error]
+        if non_zero_only
+        else summary.results
+    )
     return {
         "address": summary.address,
         "total_checked": summary.total_chains_checked,
@@ -49,7 +58,7 @@ def _summary_to_json(summary) -> dict:
                 "balance": r.balance, "explorer": r.explorer_url,
                 "error": r.error,
             }
-            for r in summary.results
+            for r in results
         ],
     }
 
@@ -122,6 +131,9 @@ def main(argv: list[str] | None = None):
              f"Aliases: {', '.join(sorted(CHAIN_ALIASES))}",
     )
     parser.add_argument("--json", action="store_true", dest="as_json", help="Output as JSON")
+    parser.add_argument("--non-zero", action="store_true",
+                        help="Only show chains with a non-zero balance "
+                             "(error results are still shown)")
     parser.add_argument("--workers", type=int, default=8, help="Max parallel workers (default: 8)")
     parser.add_argument("--timeout", type=int, default=15, help="Per-request timeout in seconds (default: 15)")
     parser.add_argument("--list-chains", action="store_true", help="List supported chains and exit")
@@ -185,7 +197,7 @@ def main(argv: list[str] | None = None):
         sys.exit(1)
 
     if args.as_json:
-        outputs = [_summary_to_json(s) for s in summaries]
+        outputs = [_summary_to_json(s, non_zero_only=args.non_zero) for s in summaries]
         # One address keeps the historic single-object shape; several
         # addresses produce a JSON list, one object per wallet.
         print(json.dumps(outputs[0] if len(outputs) == 1 else outputs, indent=2))
