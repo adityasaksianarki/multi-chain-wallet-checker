@@ -11,14 +11,27 @@ from multichain_wallet.checker import WalletChecker
 from multichain_wallet.chains import CHAIN_ALIASES, CHAINS
 
 
-def _format_table(summary) -> str:
+def _sort_results(results, sort: str = "chain"):
+    """Order results for display.
+
+    "chain" (default) keeps the checker's chain-name order. "balance"
+    puts the biggest holding first; error results always go last
+    (their balance is meaningless), and ties break by chain name so
+    the output stays deterministic.
+    """
+    if sort != "balance":
+        return list(results)
+    return sorted(results, key=lambda r: (r.error is not None, -r.balance, r.chain))
+
+
+def _format_table(summary, sort: str = "chain") -> str:
     lines = []
     lines.append(f"Wallet: {summary.address}")
     lines.append(f"Chains checked: {summary.total_chains_checked} | Errors: {summary.errors}")
     lines.append("─" * 65)
 
     has_balance = False
-    for r in summary.non_zero:
+    for r in _sort_results(summary.non_zero, sort):
         has_balance = True
         lines.append(f"  ✅ {r.chain:<20} {r.formatted_balance:>22} {r.symbol}")
         lines.append(f"     {r.explorer_url}")
@@ -37,7 +50,7 @@ def _format_table(summary) -> str:
     return "\n".join(lines)
 
 
-def _summary_to_json(summary, non_zero_only: bool = False) -> dict:
+def _summary_to_json(summary, non_zero_only: bool = False, sort: str = "chain") -> dict:
     # --non-zero hides zero-balance chains (with 23 chains the JSON is
     # mostly zeros for a typical wallet); error results are always kept
     # so a failed chain is never silently dropped. The table output
@@ -47,6 +60,7 @@ def _summary_to_json(summary, non_zero_only: bool = False) -> dict:
         if non_zero_only
         else summary.results
     )
+    results = _sort_results(results, sort)
     return {
         "address": summary.address,
         "total_checked": summary.total_chains_checked,
@@ -134,6 +148,9 @@ def main(argv: list[str] | None = None):
     parser.add_argument("--non-zero", action="store_true",
                         help="Only show chains with a non-zero balance "
                              "(error results are still shown)")
+    parser.add_argument("--sort", choices=["chain", "balance"], default="chain",
+                        help="Result order: chain name (default) or biggest "
+                             "balance first, errors last")
     parser.add_argument("--workers", type=int, default=8, help="Max parallel workers (default: 8)")
     parser.add_argument("--timeout", type=int, default=15, help="Per-request timeout in seconds (default: 15)")
     parser.add_argument("--list-chains", action="store_true", help="List supported chains and exit")
@@ -197,12 +214,12 @@ def main(argv: list[str] | None = None):
         sys.exit(1)
 
     if args.as_json:
-        outputs = [_summary_to_json(s, non_zero_only=args.non_zero) for s in summaries]
+        outputs = [_summary_to_json(s, non_zero_only=args.non_zero, sort=args.sort) for s in summaries]
         # One address keeps the historic single-object shape; several
         # addresses produce a JSON list, one object per wallet.
         print(json.dumps(outputs[0] if len(outputs) == 1 else outputs, indent=2))
     else:
-        print("\n\n".join(_format_table(s) for s in summaries))
+        print("\n\n".join(_format_table(s, sort=args.sort) for s in summaries))
 
     if failed:
         sys.exit(1)
