@@ -171,6 +171,11 @@ CHAINS: dict[str, Chain] = {
         rpc_url="https://rpc.berachain.com",
         explorer="https://berascan.com",
     ),
+    "unichain": Chain(
+        chain_id=130, name="Unichain", symbol="ETH",
+        rpc_url="https://mainnet.unichain.org",
+        explorer="https://uniscan.xyz",
+    ),
     # Non-EVM
     "solana": Chain(
         chain_id=0, name="Solana", symbol="SOL",

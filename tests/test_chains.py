@@ -17,6 +17,11 @@ The Berachain entry (chain id 80094) carries the official Berachain
 parameters, verified live against the public RPC on 2026-12-14:
 eth_chainId returned 0x138de (80094), eth_getBalance on the zero address
 returned 0x1b7df2f72b62f2b61f9f6f1.
+
+The Unichain entry (chain id 130) carries the official Unichain
+parameters, verified live against the public RPC on 2026-12-22:
+eth_chainId returned 0x82 (130), eth_getBalance on the zero address
+returned 0x3039da5a1efc003.
 """
 
 from multichain_wallet.chains import CHAINS
@@ -84,6 +89,23 @@ def test_berachain_chain_entry():
 def test_berachain_chain_id_is_unique():
     ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
     assert ids.count(80094) == 1
+
+
+
+def test_unichain_chain_entry():
+    uni = CHAINS["unichain"]
+    assert uni.chain_id == 130
+    assert uni.name == "Unichain"
+    assert uni.symbol == "ETH"
+    assert uni.rpc_url == "https://mainnet.unichain.org"
+    assert uni.explorer == "https://uniscan.xyz"
+    assert uni.decimals == 18
+    assert uni.is_evm is True
+
+
+def test_unichain_chain_id_is_unique():
+    ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
+    assert ids.count(130) == 1
 
 
 def test_replaced_dead_rpc_endpoints():
