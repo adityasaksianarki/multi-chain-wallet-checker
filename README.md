@@ -36,6 +36,9 @@ multichain 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 --json
 # Hide zero-balance chains (errors are still shown)
 multichain 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 --json --non-zero
 
+# CSV output (one row per balance, for spreadsheets/scripts)
+multichain 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 --csv
+
 # Sort by biggest balance first (default: chain name; errors last)
 multichain 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 --sort balance
 

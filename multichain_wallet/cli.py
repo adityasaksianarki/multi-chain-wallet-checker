@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import json
 import sys
 
@@ -50,17 +52,22 @@ def _format_table(summary, sort: str = "chain") -> str:
     return "\n".join(lines)
 
 
-def _summary_to_json(summary, non_zero_only: bool = False, sort: str = "chain") -> dict:
-    # --non-zero hides zero-balance chains (with 23 chains the JSON is
-    # mostly zeros for a typical wallet); error results are always kept
-    # so a failed chain is never silently dropped. The table output
-    # already shows only non-zero balances plus the errors section.
+def _visible_results(summary, non_zero_only: bool = False, sort: str = "chain"):
+    # --non-zero hides zero-balance chains (with 24 chains the JSON/CSV
+    # is mostly zeros for a typical wallet); error results are always
+    # kept so a failed chain is never silently dropped. The table
+    # output already shows only non-zero balances plus the errors
+    # section.
     results = (
         [r for r in summary.results if r.balance > 0 or r.error]
         if non_zero_only
         else summary.results
     )
-    results = _sort_results(results, sort)
+    return _sort_results(results, sort)
+
+
+def _summary_to_json(summary, non_zero_only: bool = False, sort: str = "chain") -> dict:
+    results = _visible_results(summary, non_zero_only, sort)
     return {
         "address": summary.address,
         "total_checked": summary.total_chains_checked,
@@ -75,6 +82,30 @@ def _summary_to_json(summary, non_zero_only: bool = False, sort: str = "chain") 
             for r in results
         ],
     }
+
+
+def _summaries_to_csv(summaries, non_zero_only: bool = False, sort: str = "chain") -> str:
+    """One row per balance across all wallets, header first.
+
+    Written with the csv module so commas/quotes/newlines in error
+    messages are escaped properly. The balance uses the chain's
+    native precision (formatted_balance), so a 1-satoshi balance
+    stays 0.00000001 instead of collapsing to 1e-08 or 0.0.
+    """
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(
+        ["address", "chain", "symbol", "chain_id", "balance", "explorer", "error"]
+    )
+    for summary in summaries:
+        for r in _visible_results(summary, non_zero_only, sort):
+            writer.writerow(
+                [
+                    summary.address, r.chain, r.symbol, r.chain_id,
+                    r.formatted_balance, r.explorer_url, r.error or "",
+                ]
+            )
+    return out.getvalue().rstrip("\n")
 
 
 def _format_chain_list() -> str:
@@ -145,6 +176,8 @@ def main(argv: list[str] | None = None):
              f"Aliases: {', '.join(sorted(CHAIN_ALIASES))}",
     )
     parser.add_argument("--json", action="store_true", dest="as_json", help="Output as JSON")
+    parser.add_argument("--csv", action="store_true", dest="as_csv",
+                        help="Output as CSV (one row per balance)")
     parser.add_argument("--non-zero", action="store_true",
                         help="Only show chains with a non-zero balance "
                              "(error results are still shown)")
@@ -168,6 +201,10 @@ def main(argv: list[str] | None = None):
         # Listing needs no address, no timeout, and no RPC call.
         print(_format_chain_list())
         return
+
+    if args.as_json and args.as_csv:
+        print("Error: --json and --csv cannot be used together", file=sys.stderr)
+        sys.exit(1)
 
     if not args.addresses and not args.file:
         parser.error("the following arguments are required: address")
@@ -218,6 +255,8 @@ def main(argv: list[str] | None = None):
         # One address keeps the historic single-object shape; several
         # addresses produce a JSON list, one object per wallet.
         print(json.dumps(outputs[0] if len(outputs) == 1 else outputs, indent=2))
+    elif args.as_csv:
+        print(_summaries_to_csv(summaries, non_zero_only=args.non_zero, sort=args.sort))
     else:
         print("\n\n".join(_format_table(s, sort=args.sort) for s in summaries))
 
