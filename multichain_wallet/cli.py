@@ -53,7 +53,7 @@ def _format_table(summary, sort: str = "chain") -> str:
 
 
 def _visible_results(summary, non_zero_only: bool = False, sort: str = "chain"):
-    # --non-zero hides zero-balance chains (with 24 chains the JSON/CSV
+    # --non-zero hides zero-balance chains (with 25 chains the JSON/CSV
     # is mostly zeros for a typical wallet); error results are always
     # kept so a failed chain is never silently dropped. The table
     # output already shows only non-zero balances plus the errors
@@ -164,7 +164,7 @@ def _deduplicate_addresses(addresses: list[str]) -> list[str]:
 def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(
         prog="multichain",
-        description="Check crypto wallet balances across 24 chains.",
+        description="Check crypto wallet balances across 25 chains.",
     )
     parser.add_argument(
         "addresses", nargs="*", metavar="address",

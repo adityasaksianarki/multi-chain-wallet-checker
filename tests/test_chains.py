@@ -22,6 +22,10 @@ The Unichain entry (chain id 130) carries the official Unichain
 parameters, verified live against the public RPC on 2026-12-22:
 eth_chainId returned 0x82 (130), eth_getBalance on the zero address
 returned 0x3039da5a1efc003.
+
+The World Chain entry (chain id 480) was verified live against the
+public dRPC endpoint on 2026-12-24: eth_chainId returned 0x1e0 (480),
+eth_getBalance on the zero address returned 0x68de3dda079a0.
 """
 
 from multichain_wallet.chains import CHAINS
@@ -106,6 +110,22 @@ def test_unichain_chain_entry():
 def test_unichain_chain_id_is_unique():
     ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
     assert ids.count(130) == 1
+
+
+def test_worldchain_chain_entry():
+    wc = CHAINS["worldchain"]
+    assert wc.chain_id == 480
+    assert wc.name == "World Chain"
+    assert wc.symbol == "ETH"
+    assert wc.rpc_url == "https://worldchain.drpc.org"
+    assert wc.explorer == "https://worldscan.org"
+    assert wc.decimals == 18
+    assert wc.is_evm is True
+
+
+def test_worldchain_chain_id_is_unique():
+    ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
+    assert ids.count(480) == 1
 
 
 def test_replaced_dead_rpc_endpoints():
