@@ -164,7 +164,7 @@ def _deduplicate_addresses(addresses: list[str]) -> list[str]:
 def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(
         prog="multichain",
-        description="Check crypto wallet balances across 25 chains.",
+        description="Check crypto wallet balances across 26 chains.",
     )
     parser.add_argument(
         "addresses", nargs="*", metavar="address",

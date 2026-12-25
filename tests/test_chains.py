@@ -128,6 +128,22 @@ def test_worldchain_chain_id_is_unique():
     assert ids.count(480) == 1
 
 
+def test_sei_chain_entry():
+    sei = CHAINS["sei"]
+    assert sei.chain_id == 1329
+    assert sei.name == "Sei"
+    assert sei.symbol == "SEI"
+    assert sei.rpc_url == "https://evm-rpc.sei-apis.com"
+    assert sei.explorer == "https://seiscan.io"
+    assert sei.decimals == 18
+    assert sei.is_evm is True
+
+
+def test_sei_chain_id_is_unique():
+    ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
+    assert ids.count(1329) == 1
+
+
 def test_replaced_dead_rpc_endpoints():
     # Liveness sweep 2026-12-15 (all 23 chains probed with eth_chainId +
     # eth_getBalance): eth.llamarpc.com returned HTTP 525,

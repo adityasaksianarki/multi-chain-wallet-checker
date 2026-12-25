@@ -181,6 +181,11 @@ CHAINS: dict[str, Chain] = {
         rpc_url="https://worldchain.drpc.org",
         explorer="https://worldscan.org",
     ),
+    "sei": Chain(
+        chain_id=1329, name="Sei", symbol="SEI",
+        rpc_url="https://evm-rpc.sei-apis.com",
+        explorer="https://seiscan.io",
+    ),
     # Non-EVM
     "solana": Chain(
         chain_id=0, name="Solana", symbol="SOL",
