@@ -144,6 +144,22 @@ def test_sei_chain_id_is_unique():
     assert ids.count(1329) == 1
 
 
+def test_ink_chain_entry():
+    ink = CHAINS["ink"]
+    assert ink.chain_id == 57073
+    assert ink.name == "Ink"
+    assert ink.symbol == "ETH"
+    assert ink.rpc_url == "https://rpc-gel.inkonchain.com"
+    assert ink.explorer == "https://explorer.inkonchain.com"
+    assert ink.decimals == 18
+    assert ink.is_evm is True
+
+
+def test_ink_chain_id_is_unique():
+    ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
+    assert ids.count(57073) == 1
+
+
 def test_replaced_dead_rpc_endpoints():
     # Liveness sweep 2026-12-15 (all 23 chains probed with eth_chainId +
     # eth_getBalance): eth.llamarpc.com returned HTTP 525,
