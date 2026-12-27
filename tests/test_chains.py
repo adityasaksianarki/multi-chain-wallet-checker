@@ -160,6 +160,22 @@ def test_ink_chain_id_is_unique():
     assert ids.count(57073) == 1
 
 
+def test_soneium_chain_entry():
+    soneium = CHAINS["soneium"]
+    assert soneium.chain_id == 1868
+    assert soneium.name == "Soneium"
+    assert soneium.symbol == "ETH"
+    assert soneium.rpc_url == "https://rpc.soneium.org"
+    assert soneium.explorer == "https://soneium.blockscout.com"
+    assert soneium.decimals == 18
+    assert soneium.is_evm is True
+
+
+def test_soneium_chain_id_is_unique():
+    ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
+    assert ids.count(1868) == 1
+
+
 def test_replaced_dead_rpc_endpoints():
     # Liveness sweep 2026-12-15 (all 23 chains probed with eth_chainId +
     # eth_getBalance): eth.llamarpc.com returned HTTP 525,
