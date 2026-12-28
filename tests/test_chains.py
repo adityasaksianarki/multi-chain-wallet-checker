@@ -186,3 +186,19 @@ def test_replaced_dead_rpc_endpoints():
     assert CHAINS["ethereum"].rpc_url == "https://ethereum-rpc.publicnode.com"
     assert CHAINS["polygon"].rpc_url == "https://polygon-bor-rpc.publicnode.com"
     assert CHAINS["fantom"].rpc_url == "https://rpcapi.fantom.network"
+
+
+def test_abstract_chain_entry():
+    abstract = CHAINS["abstract"]
+    assert abstract.chain_id == 2741
+    assert abstract.name == "Abstract"
+    assert abstract.symbol == "ETH"
+    assert abstract.rpc_url == "https://api.mainnet.abs.xyz"
+    assert abstract.explorer == "https://abscan.org"
+    assert abstract.decimals == 18
+    assert abstract.is_evm is True
+
+
+def test_abstract_chain_id_is_unique():
+    ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
+    assert ids.count(2741) == 1

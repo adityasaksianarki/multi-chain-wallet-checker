@@ -196,6 +196,11 @@ CHAINS: dict[str, Chain] = {
         rpc_url="https://rpc.soneium.org",
         explorer="https://soneium.blockscout.com",
     ),
+    "abstract": Chain(
+        chain_id=2741, name="Abstract", symbol="ETH",
+        rpc_url="https://api.mainnet.abs.xyz",
+        explorer="https://abscan.org",
+    ),
     # Non-EVM
     "solana": Chain(
         chain_id=0, name="Solana", symbol="SOL",
