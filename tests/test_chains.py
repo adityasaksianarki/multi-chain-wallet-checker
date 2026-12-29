@@ -202,3 +202,19 @@ def test_abstract_chain_entry():
 def test_abstract_chain_id_is_unique():
     ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
     assert ids.count(2741) == 1
+
+
+def test_taiko_chain_entry():
+    taiko = CHAINS["taiko"]
+    assert taiko.chain_id == 167000
+    assert taiko.name == "Taiko"
+    assert taiko.symbol == "ETH"
+    assert taiko.rpc_url == "https://taiko-rpc.publicnode.com"
+    assert taiko.explorer == "https://taikoscan.io"
+    assert taiko.decimals == 18
+    assert taiko.is_evm is True
+
+
+def test_taiko_chain_id_is_unique():
+    ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
+    assert ids.count(167000) == 1

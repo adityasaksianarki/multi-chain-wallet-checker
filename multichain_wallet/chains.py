@@ -201,6 +201,11 @@ CHAINS: dict[str, Chain] = {
         rpc_url="https://api.mainnet.abs.xyz",
         explorer="https://abscan.org",
     ),
+    "taiko": Chain(
+        chain_id=167000, name="Taiko", symbol="ETH",
+        rpc_url="https://taiko-rpc.publicnode.com",
+        explorer="https://taikoscan.io",
+    ),
     # Non-EVM
     "solana": Chain(
         chain_id=0, name="Solana", symbol="SOL",
