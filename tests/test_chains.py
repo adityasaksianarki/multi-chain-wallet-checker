@@ -218,3 +218,19 @@ def test_taiko_chain_entry():
 def test_taiko_chain_id_is_unique():
     ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
     assert ids.count(167000) == 1
+
+
+def test_monad_chain_entry():
+    monad = CHAINS["monad"]
+    assert monad.chain_id == 143
+    assert monad.name == "Monad"
+    assert monad.symbol == "MON"
+    assert monad.rpc_url == "https://rpc.monad.xyz"
+    assert monad.explorer == "https://monadscan.com"
+    assert monad.decimals == 18
+    assert monad.is_evm is True
+
+
+def test_monad_chain_id_is_unique():
+    ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
+    assert ids.count(143) == 1

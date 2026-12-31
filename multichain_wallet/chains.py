@@ -206,6 +206,11 @@ CHAINS: dict[str, Chain] = {
         rpc_url="https://taiko-rpc.publicnode.com",
         explorer="https://taikoscan.io",
     ),
+    "monad": Chain(
+        chain_id=143, name="Monad", symbol="MON",
+        rpc_url="https://rpc.monad.xyz",
+        explorer="https://monadscan.com",
+    ),
     # Non-EVM
     "solana": Chain(
         chain_id=0, name="Solana", symbol="SOL",
