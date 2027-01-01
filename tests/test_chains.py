@@ -234,3 +234,20 @@ def test_monad_chain_entry():
 def test_monad_chain_id_is_unique():
     ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
     assert ids.count(143) == 1
+
+
+
+def test_plasma_chain_entry():
+    plasma = CHAINS["plasma"]
+    assert plasma.chain_id == 9745
+    assert plasma.name == "Plasma"
+    assert plasma.symbol == "XPL"
+    assert plasma.rpc_url == "https://rpc.plasma.to"
+    assert plasma.explorer == "https://plasmascan.to"
+    assert plasma.decimals == 18
+    assert plasma.is_evm is True
+
+
+def test_plasma_chain_id_is_unique():
+    ids = [c.chain_id for c in CHAINS.values() if c.is_evm]
+    assert ids.count(9745) == 1

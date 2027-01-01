@@ -211,6 +211,11 @@ CHAINS: dict[str, Chain] = {
         rpc_url="https://rpc.monad.xyz",
         explorer="https://monadscan.com",
     ),
+    "plasma": Chain(
+        chain_id=9745, name="Plasma", symbol="XPL",
+        rpc_url="https://rpc.plasma.to",
+        explorer="https://plasmascan.to",
+    ),
     # Non-EVM
     "solana": Chain(
         chain_id=0, name="Solana", symbol="SOL",
